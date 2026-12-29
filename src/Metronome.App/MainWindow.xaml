@@ -1,0 +1,336 @@
+<Window x:Class="Metronome.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Metronome.App.ViewModels"
+        Title="METRONOME"
+        Icon="Assets/metronome.ico"
+        Width="920" Height="780"
+        MinWidth="860" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource WindowBackground}"
+        Topmost="{Binding AlwaysOnTop}"
+        FontFamily="Segoe UI"
+        TextOptions.TextFormattingMode="Display">
+
+    <Window.Resources>
+        <!-- Beat slot template -->
+        <DataTemplate x:Key="BeatSlotTemplate" DataType="{x:Type vm:BeatItemViewModel}">
+            <Border Margin="5" Padding="8,10" CornerRadius="10" BorderThickness="2">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background" Value="{StaticResource PanelBackground}"/>
+                        <Setter Property="BorderBrush" Value="{StaticResource PanelBorder}"/>
+                        <Style.Triggers>
+                            <!-- Current slot: clearly highlighted even when muted -->
+                            <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                <Setter Property="Background" Value="#1B3A38"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource AccentCyan}"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <Grid Width="56" Height="56" Margin="0,0,0,8">
+                        <Ellipse>
+                            <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                    <Setter Property="Fill" Value="{StaticResource ControlBackground}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter Property="Fill" Value="#22554F"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Ellipse.Style>
+                        </Ellipse>
+                        <TextBlock Text="{Binding Number}" FontSize="22" FontWeight="Bold"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                                    <Style.Triggers>
+                                        <!-- Muted slot: dimmed number (state also shown by the ON button) -->
+                                        <DataTrigger Binding="{Binding IsEnabled}" Value="False">
+                                            <Setter Property="Opacity" Value="0.35"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                                            <Setter Property="Foreground" Value="{StaticResource AccentCyan}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <!-- Accent mark: amber when audible, gray when stored on a muted beat -->
+                        <TextBlock Text="&#9733;" FontSize="15" FontWeight="Bold"
+                                   HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-3,0">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsAccented}" Value="True">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Setter Property="Foreground" Value="{StaticResource DisabledText}"/>
+                                        </DataTrigger>
+                                        <MultiDataTrigger>
+                                            <MultiDataTrigger.Conditions>
+                                                <Condition Binding="{Binding IsAccented}" Value="True"/>
+                                                <Condition Binding="{Binding IsEnabled}" Value="True"/>
+                                            </MultiDataTrigger.Conditions>
+                                            <Setter Property="Foreground" Value="{StaticResource AccentAmber}"/>
+                                        </MultiDataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ToggleButton Grid.Column="0" Content="ON" Margin="0,0,3,0" Padding="6,4"
+                                      IsChecked="{Binding IsEnabled, Mode=TwoWay}"
+                                      ToolTip="Attiva/disattiva il clic: se muto, il tempo prosegue comunque"/>
+                        <ToggleButton Grid.Column="1" Content="&#9733;" Margin="3,0,0,0" Padding="6,4"
+                                      IsChecked="{Binding IsAccented, Mode=TwoWay}"
+                                      ToolTip="Accento: memorizzabile anche su battito muto, suona solo se ON">
+                            <ToggleButton.Style>
+                                <Style TargetType="ToggleButton" BasedOn="{StaticResource BaseButton}">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter Property="Background" Value="#3A3020"/>
+                                            <Setter Property="BorderBrush" Value="{StaticResource AccentAmber}"/>
+                                            <Setter Property="Foreground" Value="{StaticResource AccentAmber}"/>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </ToggleButton.Style>
+                        </ToggleButton>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>  <!-- tempo bar -->
+            <RowDefinition Height="Auto"/>  <!-- BPM slider -->
+            <RowDefinition Height="*"/>     <!-- beat grid -->
+            <RowDefinition Height="Auto"/>  <!-- quick patterns -->
+            <RowDefinition Height="Auto"/>  <!-- sound / volume / accent -->
+            <RowDefinition Height="Auto"/>  <!-- transport / presets -->
+            <RowDefinition Height="Auto"/>  <!-- status -->
+        </Grid.RowDefinitions>
+
+        <!-- ================= TEMPO BAR ================= -->
+        <Border Grid.Row="0" Style="{StaticResource SectionBorder}" Margin="0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="&#8722;" FontSize="22" Width="40" Height="52" Margin="0,0,6,0"
+                            Command="{Binding AdjustBpmCommand}" CommandParameter="-1"
+                            ToolTip="BPM -1 (freccia Su/Giu; Shift = +-5)"/>
+                    <TextBox x:Name="BpmTextBox" Width="100" FontSize="36" FontWeight="Bold"
+                             TextAlignment="Center" VerticalContentAlignment="Center"
+                             Foreground="{StaticResource AccentCyan}"
+                             Text="{Binding BpmText, UpdateSourceTrigger=PropertyChanged}"
+                             KeyDown="BpmTextBox_KeyDown" LostFocus="BpmTextBox_LostFocus"
+                             ToolTip="BPM (20-300): scrivi e premi Invio"/>
+                    <Button Content="+" FontSize="22" Width="40" Height="52" Margin="6,0,0,0"
+                            Command="{Binding AdjustBpmCommand}" CommandParameter="1"
+                            ToolTip="BPM +1"/>
+                    <TextBlock Text="BPM" Margin="8,0,0,4" VerticalAlignment="Bottom"
+                               Foreground="{StaticResource TextSecondary}"/>
+                </StackPanel>
+
+                <Button Grid.Column="1" Content="TAP" FontSize="16" FontWeight="SemiBold"
+                        Width="68" Height="52" Margin="14,0,0,0"
+                        Command="{Binding TapCommand}"
+                        ToolTip="TAP TEMPO: batti il tempo, BPM stimato dalla mediana degli ultimi intervalli"/>
+
+                <CheckBox Grid.Column="2" Content="Sempre in primo piano" Margin="14,0,14,0"
+                          IsChecked="{Binding AlwaysOnTop}"/>
+
+                <StackPanel Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Label Content="TEMPO" Margin="0,0,6,0"/>
+                    <ComboBox Width="54" ItemsSource="{Binding NumeratorChoices}"
+                              SelectedItem="{Binding Numerator}"
+                              ToolTip="Numeratore (1-12)"/>
+                    <TextBlock Text="/" FontSize="18" Margin="6,0" VerticalAlignment="Center"
+                               Foreground="{StaticResource TextSecondary}"/>
+                    <ComboBox Width="62" ItemsSource="{Binding DenominatorChoices}"
+                              SelectedItem="{Binding Denominator}"
+                              ToolTip="Denominatore (2, 4, 8, 16): ogni unita e uno slot configurabile"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                    <Label Content="UNITA" Margin="0,0,6,0"/>
+                    <ComboBox Width="150" ItemsSource="{Binding TempoUnitChoices}"
+                              DisplayMemberPath="Label" SelectedValuePath="Value"
+                              SelectedValue="{Binding TempoUnit}"
+                              ToolTip="Unita musicale a cui si riferisce il BPM"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= BPM SLIDER ================= -->
+        <Grid Grid.Row="1" Margin="8,6,8,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock Grid.Column="0" Text="20" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+            <Slider Grid.Column="1" Margin="10,0" Minimum="20" Maximum="300"
+                    Value="{Binding Bpm, Mode=TwoWay}"
+                    IsSnapToTickEnabled="True" TickFrequency="1"
+                    VerticalAlignment="Center"
+                    ToolTip="Trascina per cambiare il BPM (vale dal prossimo battito)"/>
+            <TextBlock Grid.Column="2" Text="300" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+        </Grid>
+
+        <!-- ================= BEAT GRID ================= -->
+        <Border Grid.Row="2" Style="{StaticResource SectionBorder}">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding Beats}" ItemTemplate="{StaticResource BeatSlotTemplate}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="{Binding GridColumns}" Rows="{Binding GridRows}"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+
+        <!-- ================= QUICK PATTERNS ================= -->
+        <Border Grid.Row="3" Style="{StaticResource SectionBorder}">
+            <StackPanel Orientation="Horizontal">
+                <Label Content="BATTITI:" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                <Button Content="Tutti" Margin="0,0,6,0"
+                        Command="{Binding ApplyPatternCommand}" CommandParameter="All"
+                        ToolTip="Tutti gli slot ON (gli accenti restano invariati)"/>
+                <Button Content="Dispari (1, 3...)" Margin="0,0,6,0"
+                        Command="{Binding ApplyPatternCommand}" CommandParameter="Odd"/>
+                <Button Content="Pari (2, 4...)" Margin="0,0,6,0"
+                        Command="{Binding ApplyPatternCommand}" CommandParameter="Even"/>
+                <Button Content="Solo 1" Margin="0,0,6,0"
+                        Command="{Binding ApplyPatternCommand}" CommandParameter="FirstOnly"/>
+                <TextBlock VerticalAlignment="Center" Margin="14,0,0,0"
+                           Foreground="{StaticResource TextSecondary}"
+                           Text="{Binding ActivePattern, StringFormat=Pattern attivo: {0}}"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ================= SOUND / VOLUME / ACCENT ================= -->
+        <Border Grid.Row="4" Style="{StaticResource SectionBorder}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Label Grid.Row="0" Grid.Column="0" Content="SUONO" Margin="0,0,8,0"/>
+                <ComboBox Grid.Row="0" Grid.Column="1" Width="150"
+                          ItemsSource="{Binding Sounds}" DisplayMemberPath="DisplayName"
+                          SelectedValuePath="Id" SelectedValue="{Binding NormalSoundId}"
+                          ToolTip="Timbro del clic normale"/>
+
+                <Label Grid.Row="0" Grid.Column="2" Content="VOLUME" Margin="20,0,8,0"/>
+                <StackPanel Grid.Row="0" Grid.Column="3" Orientation="Horizontal">
+                    <Slider Width="150" Minimum="0" Maximum="100" VerticalAlignment="Center"
+                            Value="{Binding MasterVolumePercent, Mode=TwoWay}"
+                            IsSnapToTickEnabled="True" TickFrequency="1"
+                            ToolTip="Volume master 0-100%"/>
+                    <ToggleButton Content="MUTO" Margin="8,0,0,0" Padding="8,4"
+                                  IsChecked="{Binding IsMuted}"
+                                  ToolTip="Mute rapido: l'audio tace ma la timeline prosegue"/>
+                </StackPanel>
+
+                <Label Grid.Row="0" Grid.Column="4" Content="ACCENTO" Margin="20,0,8,0" HorizontalAlignment="Right"/>
+                <ComboBox Grid.Row="1" Grid.Column="0" Width="150" HorizontalAlignment="Left"
+                          ItemsSource="{Binding AccentModeChoices}" DisplayMemberPath="Label"
+                          SelectedValuePath="Value" SelectedValue="{Binding AccentMode}"
+                          ToolTip="Come differisce un battito accentato"/>
+
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="20,8,0,0">
+                    <Label Content="Livello accento" Margin="0,0,8,0"/>
+                    <Slider Width="140" Minimum="0" Maximum="12" VerticalAlignment="Center"
+                            Value="{Binding AccentGainDb, Mode=TwoWay}"
+                            IsSnapToTickEnabled="True" TickFrequency="0.5"
+                            ToolTip="Gain dell'accento in dB (0..+12 dB, con limiter morbido)"/>
+                    <TextBlock Width="56" VerticalAlignment="Center" Margin="6,0,0,0"
+                               Foreground="{StaticResource AccentAmber}"
+                               Text="{Binding AccentGainDb, StringFormat=+{0:0.0} dB}"/>
+                    <Label Content="Suono accento" Margin="16,0,8,0"/>
+                    <ComboBox Width="150" ItemsSource="{Binding Sounds}" DisplayMemberPath="DisplayName"
+                              SelectedValuePath="Id" SelectedValue="{Binding AccentSoundId}"
+                              IsEnabled="{Binding AccentSoundEditable}"
+                              ToolTip="Timbro dei battiti accentati: segue il suono normale finche' non lo differenzi qui (usato solo con modalita Timbro/Entrambi)"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= TRANSPORT / PRESETS ================= -->
+        <Border Grid.Row="5" Style="{StaticResource SectionBorder}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button Grid.Column="0" Command="{Binding TogglePlayCommand}"
+                        Content="{Binding PlayButtonText}"
+                        FontSize="18" FontWeight="Bold" Padding="26,10" MinWidth="170"
+                        ToolTip="Avvia/ferma (Barra spaziatrice)">
+                    <Button.Style>
+                        <Style TargetType="Button" BasedOn="{StaticResource BaseButton}">
+                            <Setter Property="Foreground" Value="{StaticResource AccentGreen}"/>
+                            <Setter Property="BorderBrush" Value="{StaticResource AccentGreen}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsPlaying}" Value="True">
+                                    <Setter Property="Foreground" Value="{StaticResource AccentRed}"/>
+                                    <Setter Property="BorderBrush" Value="{StaticResource AccentRed}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Button.Style>
+                </Button>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Label Content="PRESET" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                    <ComboBox Width="180" ItemsSource="{Binding Presets}" DisplayMemberPath="Name"
+                              SelectedItem="{Binding SelectedPreset}"
+                              ToolTip="Carica un preset (4 integrati + i tuoi)"/>
+                    <TextBox Width="150" Margin="8,0,0,0" VerticalAlignment="Center"
+                             Text="{Binding NewPresetName, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="Nome del nuovo preset (campo inline, nessun dialogo)"/>
+                    <Button Content="SALVA PRESET" Margin="8,0,0,0" Command="{Binding SavePresetCommand}"/>
+                    <Button Content="Elimina" Margin="6,0,0,0" Command="{Binding DeletePresetCommand}"
+                            ToolTip="Elimina il preset utente selezionato"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ================= STATUS ================= -->
+        <TextBlock Grid.Row="6" Margin="6,8,6,0" Foreground="{StaticResource TextSecondary}"
+                   Text="{Binding StatusMessage}" TextWrapping="Wrap"/>
+    </Grid>
+</Window>

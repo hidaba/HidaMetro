@@ -1,0 +1,14 @@
+# Build artifacts
+[Bb]in/
+[Oo]bj/
+publish/
+
+# IDE / OS
+.vs/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
+
+# Logs
+*.log
