@@ -1,5 +1,11 @@
 # Metronomo per Windows
 
+[![Release](https://img.shields.io/github/v/release/hidaba/HidaMetro?label=release&color=2DD4BF)](https://github.com/hidaba/HidaMetro/releases/latest)
+[![Licenza](https://img.shields.io/github/license/hidaba/HidaMetro?color=F5A623)](LICENSE)
+[![Test](https://img.shields.io/badge/test-84%2F84%20superati-3DDC84)](REPORT.md)
+[![Piattaforma](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-512BD4)](https://github.com/hidaba/HidaMetro/releases/latest)
+[![.NET](https://img.shields.io/badge/.NET-10-512BD4)](https://dotnet.microsoft.com/)
+
 Metronomo desktop per Windows, sample-accurate, con interfaccia WPF a schermata unica e tema scuro.
 Motore audio su WASAPI (NAudio 3), clock musicale a indice campione assoluto (nessun drift),
 cinque timbri sintetizzati, accenti indipendenti per battito, preset e persistenza JSON.
