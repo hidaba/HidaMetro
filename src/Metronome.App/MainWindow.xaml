@@ -263,13 +263,13 @@
                                   ToolTip="Mute rapido: l'audio tace ma la timeline prosegue"/>
                 </StackPanel>
 
-                <Label Grid.Row="0" Grid.Column="4" Content="ACCENTO" Margin="20,0,8,0" HorizontalAlignment="Right"/>
-                <ComboBox Grid.Row="1" Grid.Column="0" Width="150" HorizontalAlignment="Left"
+                <Label Grid.Row="1" Grid.Column="0" Content="ACCENTO" Margin="0,8,8,0"/>
+                <ComboBox Grid.Row="1" Grid.Column="1" Width="150" HorizontalAlignment="Left" Margin="0,8,0,0"
                           ItemsSource="{Binding AccentModeChoices}" DisplayMemberPath="Label"
                           SelectedValuePath="Value" SelectedValue="{Binding AccentMode}"
                           ToolTip="Come differisce un battito accentato"/>
 
-                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="20,8,0,0">
+                <StackPanel Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="3" Orientation="Horizontal" Margin="20,8,0,0">
                     <Label Content="Livello accento" Margin="0,0,8,0"/>
                     <Slider Width="140" Minimum="0" Maximum="12" VerticalAlignment="Center"
                             Value="{Binding AccentGainDb, Mode=TwoWay}"
