@@ -20,6 +20,8 @@
 
 ## Convenzioni di progetto
 - UI, README e REPORT in **italiano**; codice, commenti e commit in **inglese** (commit ammessi anche chiari).
+- Memoria/regole permanenti: **solo in questo repository** (AGENTS.md, publish.ps1, README).
+  L'utente ha scelto di NON attivare la memoria cloud Bailian: non proporla nuovamente e non caricare nulla.
 - `dotnet` NON è nel PATH delle shell: usare `& "$env:ProgramFiles\dotnet\dotnet.exe"`.
 - Percorso di lavoro UNC `\\192.168.1.4\massimo\Progetti\HidaMetro`: git richiede il
   `safe.directory` già configurato a livello global.
