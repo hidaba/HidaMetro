@@ -26,3 +26,13 @@ if ($LASTEXITCODE -ne 0) { throw "publish fallita (exit code $LASTEXITCODE)" }
 
 Write-Host ""
 Write-Host "Output: $out\Metronome.exe"
+
+# Regola permanente: la cartella Z:\hidametro deve sempre contenere l'ultima versione.
+$deploy = "Z:\hidametro"
+if (Test-Path "Z:\") {
+    New-Item -ItemType Directory -Force -Path $deploy | Out-Null
+    Copy-Item (Join-Path $out "Metronome.exe") (Join-Path $deploy "Metronome.exe") -Force
+    Write-Host "Deploy aggiornato: $deploy\Metronome.exe"
+} else {
+    Write-Host "Attenzione: unita' Z: non raggiungibile, deploy in $deploy saltato (copiare manualmente)."
+}

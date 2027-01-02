@@ -70,6 +70,10 @@ powershell -ExecutionPolicy Bypass -File publish.ps1
 Output: `publish\Metronome.exe` — **single-file self-contained** (~62 MB): contiene runtime .NET
 e tutte le dipendenze, non richiede installazioni. Avvio con doppio clic sull'eseguibile.
 
+Lo script aggiorna anche la copia di distribuzione in `Z:\hidametro\Metronome.exe`:
+quella cartella deve sempre contenere l'ultima versione del programma (regola permanente,
+vedi `AGENTS.md`). Se l'unità Z: non è raggiungibile lo script lo segnala.
+
 ## Uso immediato
 
 1. Avvia `Metronome.exe` (o `dotnet run`).
